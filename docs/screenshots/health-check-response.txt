@@ -1,0 +1,13 @@
+Captured: Fri, 01 Jan 2027 09:32:32 GMT
+Request: GET /health (temporary public IPv4 omitted)
+
+HTTP/1.1 200 OK
+Server: nginx/1.30.8
+Content-Type: application/octet-stream
+Content-Length: 3
+Last-Modified: Fri, 01 Jan 2027 09:25:19 GMT
+Connection: keep-alive
+ETag: "6b3770ff-3"
+Accept-Ranges: bytes
+
+OK
