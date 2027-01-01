@@ -4,7 +4,7 @@
 
 - 실습 시각: 2027-01-01 (UTC)
 - AWS 리전: 서울(ap-northeast-2)
-- 콘솔 작업 사용자: mission3-1-user
+- 콘솔 작업: AWS IAM 사용자
 - 웹 서버: Amazon Linux 2023, EC2 t3.micro, Nginx
 - 저장소: https://github.com/kilju0809-art/mission3-2
 
