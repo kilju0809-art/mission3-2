@@ -1,40 +1,26 @@
-# mission3-2 — 해보소 요가 웹사이트 클라우드 배포
+# mission3-2 — 해보소 요가 사이트 AWS 배포
 
-기존 해보소 요가 정적 홈페이지를 AWS 서울 리전의 EC2에 배포하는 과제입니다. HTML, CSS, JavaScript와 이미지 파일은 `site/`에 있습니다.
-
-> AWS 로그인 복구와 실제 배포가 아직 끝나지 않았습니다. 아래 주소, 실행 결과, 정리 완료 표시는 AWS에서 확인한 뒤 기록합니다.
+기존 해보소 요가 정적 홈페이지를 AWS 서울 리전의 EC2 인스턴스에 올려 HTTP로 확인하는 과제입니다. HTML, CSS, JavaScript와 이미지 파일은 site/에 있습니다.
 
 ## 과제 산출물
 
 - [네트워크 아키텍처](docs/architecture.pdf)
-- [실행 기록 및 외부 접속 증거](docs/run-log.md)
+- [실행 기록](docs/run-log.md)
 - [트러블슈팅](docs/troubleshooting.md)
-- [자원 정리 체크리스트](docs/cleanup-checklist.md)
+- [자원 정리 및 과금 안내](docs/cleanup-checklist.md)
+- [외부 /health 응답 기록](docs/screenshots/health-check-response.txt)
 
-## 외부 접속 검증
+## 배포 구성
 
-- 방식: **B — `GET http://<퍼블릭 IP>/health`**
-- URL: 배포 및 외부 검증 후 실제 주소를 기록합니다.
-- 응답: 배포 후 `200 OK`와 `OK` 본문을 확인하고 스크린샷을 `docs/screenshots/`에 저장합니다.
+- 리전: ap-northeast-2 (서울)
+- 네트워크: VPC, 퍼블릭 서브넷, Internet Gateway, 라우팅 테이블
+- 웹 서버: Amazon Linux 2023, t3.micro EC2, Nginx
+- 웹 파일: site/의 정적 파일
+- 공인 접속: 실습 중 HTTP 80으로 /health 요청을 확인했습니다. SSH는 CloudShell 출구 주소만 허용했습니다.
 
-## 설계
+## 실행 순서
 
-- 리전: `ap-northeast-2` (서울)
-- VPC: `10.32.0.0/16`
-- Public Subnet: `10.32.1.0/24`
-- Route Table: `0.0.0.0/0` → Internet Gateway
-- EC2: Amazon Linux 2023, `t3.micro`, 8 GiB `gp3`
-- Security Group: HTTP 80은 `0.0.0.0/0`; SSH 22는 CloudShell 공인 출구 IP `/32`만 허용
-- HTTP 규칙은 네트워크 문제 재현을 위해 인스턴스 배포 후 추가합니다. SSH 외의 포트는 공개하지 않습니다.
-- Elastic IP, NAT Gateway, Load Balancer, RDS는 만들지 않습니다.
-
-## 권한
-
-실습 명령은 별도 IAM 사용자로 실행합니다. 루트 계정은 실습 리소스 생성에 사용하지 않습니다. 현재 IAM 로그인 암호를 확인할 수 없어 로그인이 복구되는 대로 실제 연결 정책을 확인해 기록합니다. 과제에서 요구하는 최소 권한 정책이 확인되지 않으면 그 사실을 문서에 남기며 최소 권한이라고 과장하지 않습니다.
-
-## 배포 순서
-
-AWS CloudShell에서 이 공개 저장소를 복제한 뒤 아래 스크립트를 순서대로 실행합니다.
+CloudShell에서 다음 스크립트를 실행합니다.
 
 ```bash
 git clone https://github.com/kilju0809-art/mission3-2.git
@@ -44,16 +30,22 @@ bash scripts/publish-cloudshell.sh "$PWD/site"
 bash scripts/enable-http-verify.sh
 ```
 
-`deploy-cloudshell.sh`는 AWS 리소스 ID와 개인 키 경로를 CloudShell의 `~/mission3-2-state.env`에만 저장합니다. 개인 키와 AWS 인증 정보는 저장소에 넣지 않습니다.
+배포 과정에서 처음에는 nginx와 curl을 함께 설치하려다 Amazon Linux의 curl-minimal 패키지와 충돌했습니다. curl은 이미 설치된 curl-minimal을 사용하고 설치 명령에는 nginx만 남겨 문제를 해결했습니다.
 
-정리할 때 CloudShell에서 같은 저장소 폴더에서 실행합니다.
+## 확인 결과
+
+임시 공개 주소에 GET /health를 요청해 HTTP 200 OK와 OK 본문을 받았습니다. [민감정보를 뺀 응답 기록](docs/screenshots/health-check-response.txt)에서 확인할 수 있습니다. 임시 공인 IP는 공개 저장소에 올리지 않았습니다. 실제 PNG 화면 캡처는 저장소에 없습니다.
+
+## 자원 정리
+
+2027-01-01 09:37 UTC에 정리 스크립트를 실행했습니다. EC2는 terminated 상태이고, 프로젝트 EBS 볼륨은 0개입니다. 키 페어, 보안 그룹, 라우팅 테이블, Internet Gateway, 서브넷, VPC도 삭제를 확인했습니다. Elastic IP는 없으며 NAT Gateway, 로드 밸런서, RDS는 만들지 않았습니다.
 
 ```bash
 bash scripts/cleanup-cloudshell.sh
 ```
 
-정리 스크립트는 이 실습에서 기록한 ID만 대상으로 합니다. EC2, EBS, Security Group, 키 페어, Route Table, Internet Gateway, Subnet, VPC를 삭제하고 Elastic IP는 애초에 만들지 않았음을 확인합니다.
+정리 후에는 웹사이트에 접속할 수 없습니다. 비용 콘솔 접근 권한이 없어 실제 청구액은 확인하지 못했으며, 정리 전 사용 시간의 요금이 청구 내역에 나중에 나타날 수 있습니다.
 
-## 실제 실행 근거
+## 보안
 
-실제 명령 출력, 리소스 ID, 접속 URL, 스크린샷 경로와 삭제 확인은 [실행 기록](docs/run-log.md) 및 [정리 체크리스트](docs/cleanup-checklist.md)에 추가합니다. 이 README의 설계값은 계획값이며 실제 실행 전의 결과로 취급하지 않습니다.
+AWS 비밀번호, 액세스 키, 개인 키, 계정 번호와 임시 공인 IP는 저장소에 포함하지 않았습니다. 배포 상태 파일은 CloudShell 홈에만 두었고, 정리 과정에서 개인 키 파일을 삭제했습니다.
