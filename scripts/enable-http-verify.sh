@@ -8,16 +8,27 @@ if [[ ! -f "$STATE" ]]; then echo "Missing $STATE; deploy first."; exit 1; fi
 source "$STATE"
 URL="http://${PUBLIC_IP}/health"
 
-echo "Before HTTP rule: checking the expected Security Group block at $URL"
-if curl --connect-timeout 3 --max-time 5 -sS -o /tmp/mission3-2-health-before.txt "$URL"; then
+body="$(mktemp)"
+trap 'rm -f -- "$body"' EXIT
+echo "Before HTTP rule: checking the expected Security Group block"
+if curl --connect-timeout 3 --max-time 5 -sS -o /dev/null "$URL"; then
   echo "Unexpectedly received a response before HTTP 80 was added. Inspect the selected Security Group before proceeding."
   exit 1
 else
-  echo "Observed a failed connection before HTTP 80 was added. Record the actual curl error and time in docs/troubleshooting.md."
+  code=$?
+  echo "$(date -u +%FT%TZ) Before HTTP rule: curl exit $code"
+  if [[ "$code" != 28 ]]; then
+    echo "Unexpected failure. Check connectivity before changing the security group." >&2
+    exit 1
+  fi
 fi
 
 aws --region "$REGION" ec2 authorize-security-group-ingress --group-id "$SG_ID" --ip-permissions 'IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0,Description=Public-HTTP}]'
 echo "After HTTP rule: external health check"
-curl --connect-timeout 5 --max-time 15 --retry 8 --retry-delay 2 --retry-connrefused -i -sS "$URL"
-echo "Final URL: $URL"
-echo "Capture this successful response in docs/screenshots/ before cleanup."
+status="$(curl --connect-timeout 5 --max-time 15 --retry 8 --retry-delay 2 --retry-connrefused -sS -o "$body" -w '%{http_code}' "$URL")"
+echo "$(date -u +%FT%TZ) GET /health HTTP $status"
+if [[ "$status" != 200 ]] || ! cmp -s "$body" <(printf 'OK\n'); then
+  echo "Health check failed: expected HTTP 200 and OK followed by a newline." >&2
+  exit 1
+fi
+echo "OK"
