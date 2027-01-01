@@ -1,3 +1,3 @@
-# Screenshots
+# HTTP 응답 증거
 
-After deployment, save the real external `/health` 200 response here. Do not include a console screenshot containing account identifiers, keys, passwords, or other private information.
+AWS에서 저장한 콘솔 이미지 대신, 외부에서 확인한 /health 응답의 민감정보를 뺀 텍스트 기록을 health-check-response.txt에 보관합니다. 확인 시각은 기록 첫 줄에 있습니다. 공개 IPv4, 계정 식별자, 자격 증명은 포함하지 않았습니다. 실제 PNG 스크린샷은 저장소에 없습니다.
